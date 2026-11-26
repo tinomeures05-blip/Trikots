@@ -13,7 +13,6 @@
     --border: #d9dce1;
     --accent: #16a34a;
     --accent-dark: #128a3e;
-    --sms: #2563eb;
     --error: #dc2626;
   }
   * { box-sizing: border-box; }
@@ -59,7 +58,7 @@
   .upload .icon { font-size: 2.4rem; }
   .upload .hint { color: var(--muted); font-size: .95rem; }
   .upload img { max-width: 100%; max-height: 360px; border-radius: 8px; display: none; }
-  .upload.has-image .icon, .upload.has-image .hint { display: none; }
+  .upload.has-image .icon, .upload.has-image .hint, .upload.has-image .title { display: none; }
   .upload.has-image img { display: block; }
   .change { display: none; margin-top: 10px; font-size: .9rem; color: var(--muted); }
   .upload.has-image .change { display: block; }
@@ -97,7 +96,19 @@
   }
   .wa { background: var(--accent); }
   .wa:hover { background: var(--accent-dark); }
-  .sms { background: var(--sms); }
+  button:disabled { opacity: .6; cursor: wait; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 24px 0 20px; }
+  .done {
+    display: none;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .done .icon { font-size: 3rem; }
+  .done h2 { margin: 8px 0; }
+  .done p { color: var(--muted); margin: 0 0 20px; }
   .note { color: var(--muted); font-size: .85rem; margin-top: 14px; }
 </style>
 </head>
@@ -110,7 +121,7 @@
     <label class="upload" id="upload">
       <input type="file" id="bild" accept="image/*">
       <div class="icon">📷</div>
-      <div><strong>Bild hochladen</strong></div>
+      <div class="title"><strong>Bild hochladen</strong></div>
       <div class="hint">Tippen, um ein Foto aus der Galerie zu wählen</div>
       <img id="preview" alt="Vorschau des Trikots">
       <div class="change">Tippen, um das Bild zu ändern</div>
@@ -165,21 +176,39 @@
       <input type="text" id="saison" required placeholder="z. B. 2024/25">
     </div>
 
-    <p class="error" id="error">Bitte fülle alle Pflichtfelder aus (Größe, Version, Verein, Saison).</p>
+    <hr>
 
-    <div class="buttons">
-      <button type="submit" class="wa" data-channel="whatsapp">Per WhatsApp absenden</button>
-      <button type="submit" class="sms" data-channel="sms">Per SMS absenden</button>
+    <div class="field">
+      <label for="kunde">Dein Name</label>
+      <input type="text" id="kunde" required autocomplete="name" placeholder="Vor- und Nachname">
     </div>
 
-    <p class="note">Nach dem Klick öffnet sich WhatsApp bzw. deine SMS-App mit allen Angaben – du musst nur noch auf „Senden“ tippen. Bitte schick das Bild des Trikots im Chat direkt hinterher.</p>
+    <div class="field">
+      <label for="kontakt">Deine Handynummer (WhatsApp)</label>
+      <input type="text" id="kontakt" required inputmode="tel" autocomplete="tel" placeholder="z. B. 0170 1234567">
+    </div>
+
+    <!-- Spam-Schutz: für Menschen unsichtbar -->
+    <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+
+    <p class="error" id="error">Bitte fülle alle Pflichtfelder aus.</p>
+
+    <div class="buttons">
+      <button type="submit" class="wa" id="send">Anfrage absenden</button>
+    </div>
+
+    <p class="note">Wir melden uns so schnell wie möglich bei dir.</p>
   </form>
+
+  <div class="done" id="done">
+    <div class="icon">✅</div>
+    <h2>Danke für deine Anfrage!</h2>
+    <p>Wir haben alles erhalten und melden uns bald bei dir.</p>
+    <button type="button" class="wa" onclick="location.reload()">Neue Anfrage</button>
+  </div>
 </main>
 
 <script>
-  // >>> HIER DEINE HANDYNUMMER EINTRAGEN (internationales Format, nur Ziffern, ohne + oder 00) <<<
-  const PHONE = "491701234567";
-
   const upload = document.getElementById("upload");
   const fileInput = document.getElementById("bild");
   const preview = document.getElementById("preview");
@@ -190,6 +219,7 @@
     imageFile = file;
     preview.src = URL.createObjectURL(file);
     upload.classList.add("has-image");
+    upload.classList.remove("invalid");
   }
 
   fileInput.addEventListener("change", () => showImage(fileInput.files[0]));
@@ -197,43 +227,83 @@
   ["dragleave", "drop"].forEach(e => upload.addEventListener(e, ev => { ev.preventDefault(); upload.classList.remove("drag"); }));
   upload.addEventListener("drop", ev => showImage(ev.dataTransfer.files[0]));
 
+  // Bild verkleinern (Handyfotos sind oft >5 MB), Ergebnis: JPEG als Base64
+  function compressImage(file, maxSize = 1600, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality).split(",")[1]);
+      };
+      img.onerror = () => reject(new Error("Bild konnte nicht gelesen werden."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
   const form = document.getElementById("form");
   const error = document.getElementById("error");
+  const sendBtn = document.getElementById("send");
   const val = id => document.getElementById(id).value.trim();
+  const REQUIRED = ["groesse", "version", "verein", "saison", "kunde", "kontakt"];
+  REQUIRED.forEach(id => {
+    const el = document.getElementById(id);
+    ["input", "change"].forEach(e => el.addEventListener(e, () => { el.classList.remove("invalid"); error.style.display = "none"; }));
+  });
+
+  function showError(msg) {
+    error.textContent = msg;
+    error.style.display = "block";
+  }
 
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
-    const channel = ev.submitter ? ev.submitter.dataset.channel : "whatsapp";
+    error.style.display = "none";
 
     let ok = true;
-    ["groesse", "version", "verein", "saison"].forEach(id => {
+    REQUIRED.forEach(id => {
       const el = document.getElementById(id);
       const bad = !el.value.trim();
       el.classList.toggle("invalid", bad);
       if (bad) ok = false;
     });
-    error.style.display = ok ? "none" : "block";
-    if (!ok) return;
+    upload.classList.toggle("invalid", !imageFile);
+    if (!imageFile) ok = false;
+    if (!ok) return showError("Bitte lade ein Bild hoch und fülle alle Pflichtfelder aus.");
 
-    const lines = [
-      "Neue Trikot-Anfrage",
-      "",
-      "Verein: " + val("verein"),
-      "Saison: " + val("saison"),
-      "Version: " + val("version"),
-      "Größe: " + val("groesse"),
-      "Spielername: " + (val("spieler") || "-"),
-      "Rückennummer: " + (val("nummer") || "-"),
-      "Patch: " + (val("patch") || "-"),
-      "Bild: " + (imageFile ? "wird im Chat nachgeschickt" : "kein Bild"),
-    ];
-    const text = encodeURIComponent(lines.join("\n"));
-
-    if (channel === "sms") {
-      // "?&body=" funktioniert auf iPhone und Android
-      location.href = "sms:+" + PHONE + "?&body=" + text;
-    } else {
-      location.href = "https://wa.me/" + PHONE + "?text=" + text;
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Wird gesendet …";
+    try {
+      const data = {
+        spieler: val("spieler"),
+        nummer: val("nummer"),
+        groesse: val("groesse"),
+        version: val("version"),
+        patch: val("patch"),
+        verein: val("verein"),
+        saison: val("saison"),
+        kunde: val("kunde"),
+        kontakt: val("kontakt"),
+        website: val("website"),
+        bild: await compressImage(imageFile),
+      };
+      const res = await fetch("/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error();
+      form.style.display = "none";
+      document.querySelector(".sub").style.display = "none";
+      document.getElementById("done").style.display = "block";
+      window.scrollTo(0, 0);
+    } catch (e) {
+      showError("Senden hat leider nicht geklappt. Bitte versuch es nochmal.");
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Anfrage absenden";
     }
   });
 </script>
