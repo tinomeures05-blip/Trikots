@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trikot bestellen</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1a1d21;
+    --muted: #6b7280;
+    --border: #d9dce1;
+    --accent: #16a34a;
+    --accent-dark: #128a3e;
+    --sms: #2563eb;
+    --error: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  form {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .upload {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    min-height: 240px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    background: #fafbfc;
+    cursor: pointer;
+    text-align: center;
+    padding: 16px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .upload:hover, .upload.drag { border-color: var(--accent); }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload .icon { font-size: 2.4rem; }
+  .upload .hint { color: var(--muted); font-size: .95rem; }
+  .upload img { max-width: 100%; max-height: 360px; border-radius: 8px; display: none; }
+  .upload.has-image .icon, .upload.has-image .hint { display: none; }
+  .upload.has-image img { display: block; }
+  .change { display: none; margin-top: 10px; font-size: .9rem; color: var(--muted); }
+  .upload.has-image .change { display: block; }
+
+  .field { margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .opt { color: var(--muted); font-weight: 400; font-size: .9rem; }
+  input[type=text], select {
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+  }
+  input[type=text]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(22,163,74,.15);
+  }
+  .invalid { border-color: var(--error) !important; }
+  .error { color: var(--error); font-size: .9rem; margin: 0 0 12px; display: none; }
+
+  .buttons { display: grid; gap: 10px; margin-top: 8px; }
+  button {
+    width: 100%;
+    padding: 14px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: 10px;
+    color: #fff;
+    cursor: pointer;
+  }
+  .wa { background: var(--accent); }
+  .wa:hover { background: var(--accent-dark); }
+  .sms { background: var(--sms); }
+  .note { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Trikot bestellen</h1>
+  <p class="sub">Lade ein Bild von deinem Wunsch-Trikot hoch und fülle die Felder aus.</p>
+
+  <form id="form" novalidate>
+    <label class="upload" id="upload">
+      <input type="file" id="bild" accept="image/*">
+      <div class="icon">📷</div>
+      <div><strong>Bild hochladen</strong></div>
+      <div class="hint">Tippen, um ein Foto aus der Galerie zu wählen</div>
+      <img id="preview" alt="Vorschau des Trikots">
+      <div class="change">Tippen, um das Bild zu ändern</div>
+    </label>
+
+    <div class="field">
+      <label for="spieler">Spielername <span class="opt">(optional)</span></label>
+      <input type="text" id="spieler" placeholder="z. B. Musiala">
+    </div>
+
+    <div class="field">
+      <label for="nummer">Rückennummer <span class="opt">(optional)</span></label>
+      <input type="text" id="nummer" inputmode="numeric" placeholder="z. B. 10">
+    </div>
+
+    <div class="field">
+      <label for="groesse">Größe</label>
+      <select id="groesse" required>
+        <option value="">Bitte wählen</option>
+        <option>XS</option>
+        <option>S</option>
+        <option>M</option>
+        <option>L</option>
+        <option>XL</option>
+        <option>XXL</option>
+        <option>XXXL</option>
+        <option>Kinder</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="version">Version</label>
+      <select id="version" required>
+        <option value="">Bitte wählen</option>
+        <option>Player-Version</option>
+        <option>Fan-Version</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="patch">Patch <span class="opt">(optional)</span></label>
+      <input type="text" id="patch" placeholder="z. B. Champions League, Bundesliga">
+    </div>
+
+    <div class="field">
+      <label for="verein">Name des Vereins</label>
+      <input type="text" id="verein" required placeholder="z. B. FC Bayern München">
+    </div>
+
+    <div class="field">
+      <label for="saison">Jahr / Saison</label>
+      <input type="text" id="saison" required placeholder="z. B. 2024/25">
+    </div>
+
+    <p class="error" id="error">Bitte fülle alle Pflichtfelder aus (Größe, Version, Verein, Saison).</p>
+
+    <div class="buttons">
+      <button type="submit" class="wa" data-channel="whatsapp">Per WhatsApp absenden</button>
+      <button type="submit" class="sms" data-channel="sms">Per SMS absenden</button>
+    </div>
+
+    <p class="note">Nach dem Klick öffnet sich WhatsApp bzw. deine SMS-App mit allen Angaben – du musst nur noch auf „Senden“ tippen. Bitte schick das Bild des Trikots im Chat direkt hinterher.</p>
+  </form>
+</main>
+
+<script>
+  // >>> HIER DEINE HANDYNUMMER EINTRAGEN (internationales Format, nur Ziffern, ohne + oder 00) <<<
+  const PHONE = "491701234567";
+
+  const upload = document.getElementById("upload");
+  const fileInput = document.getElementById("bild");
+  const preview = document.getElementById("preview");
+  let imageFile = null;
+
+  function showImage(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    imageFile = file;
+    preview.src = URL.createObjectURL(file);
+    upload.classList.add("has-image");
+  }
+
+  fileInput.addEventListener("change", () => showImage(fileInput.files[0]));
+  ["dragenter", "dragover"].forEach(e => upload.addEventListener(e, ev => { ev.preventDefault(); upload.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(e => upload.addEventListener(e, ev => { ev.preventDefault(); upload.classList.remove("drag"); }));
+  upload.addEventListener("drop", ev => showImage(ev.dataTransfer.files[0]));
+
+  const form = document.getElementById("form");
+  const error = document.getElementById("error");
+  const val = id => document.getElementById(id).value.trim();
+
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const channel = ev.submitter ? ev.submitter.dataset.channel : "whatsapp";
+
+    let ok = true;
+    ["groesse", "version", "verein", "saison"].forEach(id => {
+      const el = document.getElementById(id);
+      const bad = !el.value.trim();
+      el.classList.toggle("invalid", bad);
+      if (bad) ok = false;
+    });
+    error.style.display = ok ? "none" : "block";
+    if (!ok) return;
+
+    const lines = [
+      "Neue Trikot-Anfrage",
+      "",
+      "Verein: " + val("verein"),
+      "Saison: " + val("saison"),
+      "Version: " + val("version"),
+      "Größe: " + val("groesse"),
+      "Spielername: " + (val("spieler") || "-"),
+      "Rückennummer: " + (val("nummer") || "-"),
+      "Patch: " + (val("patch") || "-"),
+      "Bild: " + (imageFile ? "wird im Chat nachgeschickt" : "kein Bild"),
+    ];
+    const text = encodeURIComponent(lines.join("\n"));
+
+    if (channel === "sms") {
+      // "?&body=" funktioniert auf iPhone und Android
+      location.href = "sms:+" + PHONE + "?&body=" + text;
+    } else {
+      location.href = "https://wa.me/" + PHONE + "?text=" + text;
+    }
+  });
+</script>
+</body>
+</html>
